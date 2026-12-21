@@ -48,6 +48,11 @@ venv.bak/
 # 输出文件（排除项目文档）
 # 注意：README.md 和 GITHUB_DESCRIPTION.md 需要提交，所以不在此排除
 # Note: README.md and GITHUB_DESCRIPTION.md need to be committed, so not excluded here
+# 导出文件含真实对话数据，绝不提交 / exported conversations contain private data
+yuanbao_*.md
+元宝*.md
+*.bak
+*.bak[0-9]
 
 # OS
 # 操作系统文件

@@ -4,9 +4,10 @@
 
 ## ✨ 功能特性
 
-- **两种导出模式**：
+- **三种导出模式**：
   - **模式 A**：导出侧边栏 Chat 列表中所有未归入分组的对话
   - **模式 B**：导出指定分组内的全部对话（需手动选中分组）
+  - **模式 C**：自动遍历所有分组，一次性导出全部对话（无需手动逐个点选）
 - **智能滚动**：自动处理虚拟列表滚动，确保加载完整对话列表
 - **全量抓取**：每个对话内部向上回溯，抓取所有历史消息
 - **思考过程保留**：自动识别并保留元宝的思考过程（如显示）
@@ -30,7 +31,7 @@ playwright install chromium
 ### 模式 A：导出未分组对话
 
 ```bash
-python scripts/export_ungrouped.py
+python export_ungrouped.py
 ```
 
 流程：
@@ -45,10 +46,10 @@ python scripts/export_ungrouped.py
 
 ```bash
 # 默认重试次数（10次）
-python scripts/export_group.py
+python export_group.py
 
 # 自定义重试次数（推荐）
-python scripts/export_group.py --max-retry 8
+python export_group.py --max-retry 8
 ```
 
 流程：
@@ -75,17 +76,43 @@ python scripts/export_group.py --max-retry 8
 
 示例：66条对话 → `ceil(66/10)+1 = 7+1 = 8`
 
+### 模式 C：导出所有分组对话
+
+```bash
+# 自动展开所有分组，逐个导出全部会话
+python export_group.py --mode all
+
+# 干跑：只列出发现的分组和会话，不写文件
+python export_group.py --mode all --dry-run
+```
+
+流程：
+1. 脚本自动展开所有分组、点尽「更多会话」，收集全部会话
+2. 逐个进入会话抓取消息，按会话 id 去重（不遗漏、不重复）
+3. 输出文件：`元宝全部分组备份_月日_时分.md`（所有分组汇总到一个文件）
+4. 无需手动点选分组；首次运行仍需确保已登录
+
+模式对比：
+
+| 模式 | 命令 | 是否需手动选分组 | 输出文件 |
+|------|------|------------------|----------|
+| A | `python export_ungrouped.py` | 否 | `yuanbao_full_content.md` |
+| B | `python export_group.py` | 是（单个分组） | `元宝分组全量备份_月日_时分.md` |
+| C | `python export_group.py --mode all` | 否（全部分组） | `元宝全部分组备份_月日_时分.md` |
+
+> 兼容入口：`python export_all_groups.py` 等价于 `python export_group.py --mode all`（保留给旧用法）。
+
 ## 📁 项目结构
 
 ```
 .
-├── README.md           # 本文件
-├── requirements.txt    # Python 依赖
-├── .gitignore         # Git 忽略规则
-├── LICENSE            # MIT 许可证
-└── scripts/
-    ├── export_group.py      # 分组导出脚本
-    └── export_ungrouped.py  # 未分组导出脚本
+├── README.md              # 本文件
+├── requirements.txt       # Python 依赖
+├── .gitignore            # Git 忽略规则
+├── LICENSE               # MIT 许可证
+├── export_ungrouped.py   # 模式 A：未分组导出
+├── export_group.py       # 模式 B/C：分组导出（--mode group|all）
+└── export_all_groups.py  # [兼容入口] 转发到 --mode all
 ```
 
 ## ⚠️ 注意事项
@@ -162,9 +189,10 @@ A Python script based on Playwright for batch exporting conversations from Tence
 
 ## ✨ Features
 
-- **Two export modes**:
+- **Three export modes**:
   - **Mode A**: Export all ungrouped conversations from the sidebar Chat list
   - **Mode B**: Export all conversations within a specified group (requires manual selection)
+  - **Mode C**: Automatically traverse all groups and export every conversation in one run
 - **Smart scrolling**: Automatically handles virtual list scrolling to ensure complete conversation loading
 - **Full capture**: Scrolls upward within each conversation to capture all historical messages
 - **Thought process preservation**: Automatically identifies and preserves Yuanbao's thought process (if displayed)
@@ -188,7 +216,7 @@ playwright install chromium
 ### Mode A: Export Ungrouped Conversations
 
 ```bash
-python scripts/export_ungrouped.py
+python export_ungrouped.py
 ```
 
 Process:
@@ -203,10 +231,10 @@ Process:
 
 ```bash
 # Default retry count (10 times)
-python scripts/export_group.py
+python export_group.py
 
 # Custom retry count (recommended)
-python scripts/export_group.py --max-retry 8
+python export_group.py --max-retry 8
 ```
 
 Process:
@@ -233,17 +261,43 @@ This parameter controls "maximum number of scroll attempts when no new cards are
 
 Example: 66 conversations → `ceil(66/10)+1 = 7+1 = 8`
 
+### Mode C: Export All Groups
+
+```bash
+# Expand all groups automatically and export every conversation
+python export_group.py --mode all
+
+# Dry run: only list discovered groups and conversations, no file written
+python export_group.py --mode all --dry-run
+```
+
+Process:
+1. Script expands all groups, loads all conversations ("more sessions")
+2. Visits each conversation and captures messages, deduplicated by conversation id (no misses, no duplicates)
+3. Output file: `元宝全部分组备份_MMDD_HHMM.md` (all groups in one file)
+4. No manual group selection needed; first run still requires login
+
+Mode comparison:
+
+| Mode | Command | Manual group selection | Output file |
+|------|---------|------------------------|-------------|
+| A | `python export_ungrouped.py` | No | `yuanbao_full_content.md` |
+| B | `python export_group.py` | Yes (one group) | `元宝分组全量备份_MMDD_HHMM.md` |
+| C | `python export_group.py --mode all` | No (all groups) | `元宝全部分组备份_MMDD_HHMM.md` |
+
+> Compatible entry: `python export_all_groups.py` == `python export_group.py --mode all` (kept for old usage).
+
 ## 📁 Project Structure
 
 ```
 .
-├── README.md           # This file
-├── requirements.txt    # Python dependencies
-├── .gitignore         # Git ignore rules
-├── LICENSE            # MIT License
-└── scripts/
-    ├── export_group.py      # Group export script
-    └── export_ungrouped.py  # Ungrouped export script
+├── README.md              # This file
+├── requirements.txt       # Python dependencies
+├── .gitignore            # Git ignore rules
+├── LICENSE               # MIT License
+├── export_ungrouped.py   # Mode A: ungrouped export
+├── export_group.py       # Mode B/C: group export (--mode group|all)
+└── export_all_groups.py  # [compat] forwards to --mode all
 ```
 
 ## ⚠️ Important Notes
